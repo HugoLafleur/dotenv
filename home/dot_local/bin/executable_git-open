@@ -1,0 +1,55 @@
+#!/usr/bin/env bash
+# Open the GitHub/GitLab web page of the current repo's origin remote.
+#   git-open           open in the browser
+#   git-open --print   print the URL only
+set -euo pipefail
+
+print_only=0
+[ "${1:-}" = "--print" ] && print_only=1
+
+url="$(git config --get remote.origin.url || true)"
+if [ -z "$url" ]; then
+  echo "git-open: no origin remote in this repo" >&2
+  exit 1
+fi
+url="${url%.git}"
+
+case "$url" in
+  ssh://*)
+    rest="${url#ssh://}"   # [user@]host[:port]/owner/repo
+    rest="${rest#*@}"
+    host="${rest%%[:/]*}"
+    path="${rest#*/}"
+    ;;
+  https://*|http://*)
+    rest="${url#*://}"     # [user@]host/owner/repo
+    rest="${rest#*@}"
+    host="${rest%%/*}"
+    path="${rest#*/}"
+    ;;
+  *@*:*)
+    rest="${url#*@}"       # scp-style: user@host:owner/repo
+    host="${rest%%:*}"
+    path="${rest#*:}"
+    ;;
+  *)
+    echo "git-open: unsupported remote: $url" >&2
+    exit 1
+    ;;
+esac
+
+web="https://${host}/${path}"
+
+if [ "$print_only" = 1 ]; then
+  echo "$web"
+  exit 0
+fi
+
+if [ "$(uname -s)" = Darwin ]; then
+  open "$web"
+elif command -v xdg-open >/dev/null 2>&1; then
+  xdg-open "$web"
+else
+  echo "git-open: no opener found; open this URL: $web" >&2
+  exit 1
+fi

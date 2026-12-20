@@ -1,0 +1,34 @@
+#!/bin/bash
+# Re-runs whenever a plugin list changes (the hashes below are the trigger).
+# vim plugins:  {{ include "dot_vim/plugins.vim" | sha256sum }}
+# tmux plugins: {{ include "dot_tmux.conf.tmpl" | sha256sum }}
+set -euo pipefail
+
+# Mark this home as managed, so run_before_00-backup stops moving files.
+mkdir -p "$HOME/.config/dotenv"
+touch "$HOME/.config/dotenv/managed"
+
+if [ "${DOTENV_SKIP_PLUGINS:-0}" = "1" ]; then
+  echo "dotenv: DOTENV_SKIP_PLUGINS=1, not installing plugins"
+  exit 0
+fi
+
+if command -v vim >/dev/null 2>&1 && [ -f "$HOME/.vim/autoload/plug.vim" ]; then
+  echo "dotenv: installing vim plugins"
+  vim -es -u "$HOME/.vimrc" -i NONE -c 'PlugInstall --sync' -c 'qa' </dev/null
+else
+  echo "dotenv: vim or plug.vim missing, skipping vim plugins" >&2
+fi
+
+if command -v tmux >/dev/null 2>&1 && [ -x "$HOME/.tmux/plugins/tpm/bin/install_plugins" ]; then
+  echo "dotenv: installing tmux plugins"
+  # Private tmux server, so the user's running sessions are not touched.
+  sock_dir=$(mktemp -d)
+  export TMUX_TMPDIR="$sock_dir"
+  unset TMUX
+  trap 'tmux kill-server >/dev/null 2>&1 || true; rm -rf "$sock_dir"' EXIT
+  tmux -f "$HOME/.tmux.conf" new-session -d -s dotenv-bootstrap
+  "$HOME/.tmux/plugins/tpm/bin/install_plugins"
+else
+  echo "dotenv: tmux or TPM missing, skipping tmux plugins" >&2
+fi
