@@ -7,18 +7,16 @@ let g:VtrClearEmptyLines = 0
 let g:VtrAppendNewline = 1
 
 " plugins
-filetype off                  " required
 set nocompatible              " be iMproved, required
-set rtp+=~/.vim/bundle/Vundle.vim
-set rtp+=/usr/local/opt/fzf
 source ~/.vim/plugins.vim
+filetype plugin indent on
 
 " startup
-autocmd VimEnter * NERDTree
+autocmd VimEnter * if exists(':NERDTree') | NERDTree | endif
 autocmd VimEnter * wincmd p
 
 " syntax and settings
-colorscheme monokai
+silent! colorscheme monokai
 syntax on
 " set autoindent
 set number
@@ -33,7 +31,7 @@ set expandtab
 " NERDTree
 map <C-n> :NERDTreeToggle<CR>
 
-" Search and open file
+" Search and open file (needs fzf)
 map <C-p> :call fzf#run({'source': 'git ls-files', 'sink': 'e', 'down': '25%'})<CR>
 map <C-o> :call fzf#run({'source': 'git ls-files', 'sink': 'tabedit', 'down': '25%'})<CR>
 
