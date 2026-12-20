@@ -5,7 +5,9 @@ if filereadable(expand('~/.vim/autoload/plug.vim'))
   Plug 'christoomey/vim-tmux-navigator'
   Plug 'christoomey/vim-tmux-runner'
   Plug 'preservim/nerdtree'
-  Plug 'junegunn/fzf'
+  " The hook downloads the fzf binary this plugin expects: distro fzf is often
+  " older than the plugin's minimum (Ubuntu 24.04: 0.44, Debian 12: 0.38).
+  Plug 'junegunn/fzf', { 'do': { -> fzf#install() } }
 
   call plug#end()
 endif

@@ -16,6 +16,11 @@ fi
 if command -v vim >/dev/null 2>&1 && [ -f "$HOME/.vim/autoload/plug.vim" ]; then
   echo "dotenv: installing vim plugins"
   vim -es -u "$HOME/.vimrc" -i NONE -c 'PlugInstall --sync' -c 'qa' </dev/null
+  # The fzf plugin's install hook only runs on a fresh install: make sure the
+  # binary it needs is there on machines where the plugin already existed.
+  if [ ! -x "$HOME/.vim/plugged/fzf/bin/fzf" ]; then
+    vim -es -u "$HOME/.vimrc" -i NONE -c 'call fzf#install()' -c 'qa' </dev/null
+  fi
 else
   echo "dotenv: vim or plug.vim missing, skipping vim plugins" >&2
 fi
@@ -25,7 +30,9 @@ if command -v tmux >/dev/null 2>&1 && [ -x "$HOME/.tmux/plugins/tpm/bin/install_
   # Private tmux server, so the user's running sessions are not touched.
   sock_dir=$(mktemp -d)
   export TMUX_TMPDIR="$sock_dir"
-  unset TMUX
+  # Run from inside another tmux, TPM would inherit that server's plugin path
+  # instead of using this home's ~/.tmux/plugins.
+  unset TMUX TMUX_PLUGIN_MANAGER_PATH
   trap 'tmux kill-server >/dev/null 2>&1 || true; rm -rf "$sock_dir"' EXIT
   tmux -f "$HOME/.tmux.conf" new-session -d -s dotenv-bootstrap
   "$HOME/.tmux/plugins/tpm/bin/install_plugins"
