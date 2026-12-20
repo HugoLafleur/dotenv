@@ -1,0 +1,65 @@
+# Soft gate: these checks report on pull requests but are not required by branch
+# protection, so a failure warns without blocking a merge.
+name: test
+
+on:
+  push:
+    branches: [master, vim-tmux-only]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  lint:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: shellcheck
+        run: |
+          shellcheck tests/*.sh \
+            home/dot_local/bin/executable_git-open \
+            home/dot_local/bin/executable_tat \
+            home/run_before_00-backup.sh \
+            home/run_before_10-packages.sh
+
+  linux:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        base: [ubuntu:24.04, debian:12]
+    steps:
+      - uses: actions/checkout@v4
+      - name: fresh install and upgrade on ${{ matrix.base }}
+        run: tests/fresh-linux.sh "${{ matrix.base }}"
+
+  macos:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: remove the runner's preinstalled tools, so the install path runs
+        run: brew uninstall --ignore-dependencies vim tmux fzf the_silver_searcher tig || true
+      - name: install chezmoi
+        run: brew install chezmoi
+      - name: apply
+        run: chezmoi init --source "$PWD" --apply --no-tty
+      - name: smoke
+        run: tests/smoke.sh --tools --plugins
+      - name: re-apply must change nothing
+        run: |
+          out="$(chezmoi apply --source "$PWD" --no-tty 2>&1)"
+          if echo "$out" | grep -q 'dotenv: \(brew\|installing\)'; then echo "$out"; exit 1; fi
+          diff_out="$(chezmoi diff --source "$PWD" --no-tty --exclude=scripts 2>&1)"
+          if [ -n "$diff_out" ]; then echo "$diff_out"; exit 1; fi
+          chezmoi verify --source "$PWD" --exclude=scripts
+
+  secrets:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: gitleaks/gitleaks-action@v2
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
