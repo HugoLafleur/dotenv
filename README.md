@@ -7,10 +7,10 @@ My vim, tmux and zsh setup, managed with [chezmoi](https://www.chezmoi.io). Work
 On a new machine:
 
 ```sh
-sh -c "$(curl -fsLS get.chezmoi.io)" -- init --apply --branch vim-tmux-only HugoLafleur/dotenv
+sh -c "$(curl -fsLS get.chezmoi.io)" -- -b "$HOME/.local/bin" init --apply --branch vim-tmux-only HugoLafleur/dotenv
 ```
 
-`--branch` is only needed until the branch is merged. Chezmoi installs the missing tools (vim, tmux, git, fzf, ag, tig, zsh), writes the configs, and installs prezto and the vim and tmux plugins.
+This installs chezmoi into `~/.local/bin` (without `-b`, it goes into `./bin` under the current directory). `--branch` is only needed until the branch is merged. Chezmoi installs the missing tools (vim, tmux, git, fzf, ag, tig, zsh), writes the configs, and installs prezto and the vim and tmux plugins.
 
 It doesn't change your login shell, because that needs your password. If it isn't zsh, the install prints the command to run, e.g. `chsh -s /usr/bin/zsh`.
 
