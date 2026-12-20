@@ -11,8 +11,15 @@ set -goq @powerline-color-main-3 colour75
 
 set-option -g @themepack 'powerline/block/cyan'
 
-set -g status-left "#[fg=colour233,bg=colour35,bold] #S #[fg=colour35,bg=colour240,nobold]#[fg=colour233,bg=colour240] #(whoami) #[fg=colour240,bg=colour235]#[fg=colour240,bg=colour235] #I:#P #[fg=colour235,bg=colour233,nobold]"
-set -g status-right "#[fg=colour235,bg=colour233]#[fg=colour240,bg=colour235] %H:%M:%S  #[fg=colour240,bg=colour235]#[fg=colour233,bg=colour240] %d-%b-%y "
+# Load TPM plugins here: after the plugin and theme options above, before the
+# custom status bar and key bindings below, so those win over what the theme
+# and plugins set (themepack sets status-left/right, tmux-resurrect binds
+# prefix C-s, vim-tmux-navigator binds C-\). Guarded so tmux still starts
+# before the plugins are installed.
+if-shell "test -f ~/.tmux/plugins/tpm/tpm" "run '~/.tmux/plugins/tpm/tpm'"
+
+set -g status-left "#[fg=colour233,bg=colour35,bold] #S #[fg=colour35,bg=colour240,nobold]#[fg=colour233,bg=colour240] #(whoami) #[fg=colour240,bg=colour235]#[fg=colour240,bg=colour235] #I:#P #[fg=colour235,bg=colour233,nobold]"
+set -g status-right "#[fg=colour235,bg=colour233]#[fg=colour240,bg=colour235] %H:%M:%S  #[fg=colour240,bg=colour235]#[fg=colour233,bg=colour240] %d-%b-%y "
 
 # extended keys (for Shift+Enter passthrough)
 set -s extended-keys on
@@ -92,7 +99,3 @@ bind-key -T copy-mode-vi C-Left  select-pane -L
 bind-key -T copy-mode-vi C-Down  select-pane -D
 bind-key -T copy-mode-vi C-Up    select-pane -U
 bind-key -T copy-mode-vi C-Right select-pane -R
-
-# TPM: keep last so every plugin option above is set before plugins load.
-# Guarded so tmux still starts before the plugins are installed.
-if-shell "test -f ~/.tmux/plugins/tpm/tpm" "run '~/.tmux/plugins/tpm/tpm'"
