@@ -38,6 +38,9 @@ check "~/.local/bin/git-open is executable" test -x "$HOME/.local/bin/git-open"
 # shellcheck disable=SC2088  # "~/..." here is a label or literal text
 check "~/.local/bin/tat is executable" test -x "$HOME/.local/bin/tat"
 check "managed marker written" test -f "$HOME/.config/dotenv/managed"
+for f in .zshrc .zpreztorc .p10k.zsh; do
+  check "$f is a regular file" is_file "$HOME/$f"
+done
 
 echo "== no credentials read from files"
 # shellcheck disable=SC2088  # "~/..." here is a label or literal text
@@ -46,7 +49,7 @@ if [ -z "$hits" ]; then pass "no file-based credential reads in home/"; else fai
 
 echo "== tools"
 if [ "$want_tools" = 1 ]; then
-  for t in vim tmux git fzf ag tig; do check "$t on PATH" command -v "$t"; done
+  for t in vim tmux git fzf ag tig zsh ps; do check "$t on PATH" command -v "$t"; done
 else
   echo "skip  (pass --tools to check)"
 fi
@@ -59,10 +62,17 @@ else
   echo "skip  (vim not installed)"
 fi
 
+echo "== zsh config parses"
+if command -v zsh >/dev/null 2>&1; then
+  check "zsh -n ~/.zshrc" zsh -n "$HOME/.zshrc"
+else
+  echo "skip  (zsh not installed)"
+fi
+
 echo "== tmux loads"
 if command -v tmux >/dev/null 2>&1; then
   sock="$(mktemp -d)"
-  tm() { env -u TMUX TMUX_TMPDIR="$sock" tmux "$@"; }
+  tm() { env -u TMUX -u TMUX_PLUGIN_MANAGER_PATH TMUX_TMPDIR="$sock" tmux "$@"; }
   if tm -f "$HOME/.tmux.conf" new-session -d -s smoke 2>"$sock/err"; then
     prefix="$(tm show -gv prefix)"
     copy="$(tm show -sv copy-command)"

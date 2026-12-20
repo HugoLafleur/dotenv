@@ -11,7 +11,8 @@ marker="$HOME/.config/dotenv/managed"
 ts=$(date +%Y%m%d-%H%M%S)
 dest="$HOME/.dotenv-backup/$ts"
 
-for name in .vimrc .tmux.conf .vim; do
+for name in .vimrc .tmux.conf .vim \
+            .zshrc .zpreztorc .zshenv .zprofile .zlogin .zlogout .p10k.zsh .zprezto; do
   p="$HOME/$name"
   if [ -L "$p" ]; then
     mkdir -p "$dest"
