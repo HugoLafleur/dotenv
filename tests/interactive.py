@@ -161,6 +161,14 @@ class _Screen(pyte.Screen):
         except OSError:
             pass
 
+    def report_device_status(self, mode, **kwargs):
+        # Newer tmux (3.6, as on Homebrew) sends private status queries such as
+        # CSI ? 996 n (colour scheme). pyte 0.8 passes private=True, which its
+        # own handler does not accept. There is nothing to answer for those.
+        if kwargs.get("private"):
+            return
+        super().report_device_status(mode)
+
 
 class Term:
     """A program running in a COLS x ROWS pty, rendered with pyte."""
@@ -190,7 +198,13 @@ class Term:
                 return
             if not data:
                 return
-            self.stream.feed(data)
+            try:
+                self.stream.feed(data)
+            except Exception:  # noqa: BLE001
+                # pyte's parser is a generator, so one sequence it cannot
+                # dispatch would stop all later rendering: start a new parser
+                # on the same screen and carry on.
+                self.stream = pyte.ByteStream(self.screen)
             timeout = 0.01
 
     def send(self, data, settle=0.3):
