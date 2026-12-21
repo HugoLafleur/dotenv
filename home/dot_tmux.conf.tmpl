@@ -1,0 +1,106 @@
+# plugins (TPM). Install with prefix + I, or let chezmoi run it.
+set-option -g @plugin    'christoomey/vim-tmux-navigator'
+set-option -g @plugin    'tmux-plugins/tmux-resurrect'
+set-option -g @plugin    'tmux-plugins/tmux-continuum'
+set-option -g @plugin    'jimeh/tmux-themepack'
+
+# theme
+set -goq @powerline-color-main-1 colour35
+set -goq @powerline-color-main-2 colour114
+set -goq @powerline-color-main-3 colour75
+
+set-option -g @themepack 'powerline/block/cyan'
+
+# Load TPM plugins here: after the plugin and theme options above, before the
+# custom status bar and key bindings below, so those win over what the theme
+# and plugins set (themepack sets status-left/right, tmux-resurrect binds
+# prefix C-s, vim-tmux-navigator binds C-\). Guarded so tmux still starts
+# before the plugins are installed.
+if-shell "test -f ~/.tmux/plugins/tpm/tpm" "run '~/.tmux/plugins/tpm/tpm'"
+
+set -g status-left "#[fg=colour233,bg=colour35,bold] #S #[fg=colour35,bg=colour240,nobold]#[fg=colour233,bg=colour240] #(whoami) #[fg=colour240,bg=colour235]#[fg=colour240,bg=colour235] #I:#P #[fg=colour235,bg=colour233,nobold]"
+set -g status-right "#[fg=colour235,bg=colour233]#[fg=colour240,bg=colour235] %H:%M:%S  #[fg=colour240,bg=colour235]#[fg=colour233,bg=colour240] %d-%b-%y "
+
+# tmux-continuum auto-saves through a #(...) call that it adds to status-right
+# when TPM loads it, and the status-right above replaced it. Let continuum add
+# it again. (By design it leaves auto-save off while another tmux server runs.)
+if-shell "test -f ~/.tmux/plugins/tmux-continuum/continuum.tmux" "run-shell ~/.tmux/plugins/tmux-continuum/continuum.tmux"
+
+# extended keys (for Shift+Enter passthrough)
+set -s extended-keys on
+set -as terminal-features 'xterm*:extkeys'
+set -as terminal-features 'screen*:extkeys'
+
+# global & display
+unbind-key           r
+unbind-key           C-b
+bind-key          -r C-s       send-prefix
+bind-key             r         source-file ~/.tmux.conf \; display-message "~/.tmux.conf reloaded"
+bind-key          -n C-d       send-keys ^d
+bind-key             d         detach-client
+set-option        -g           prefix    C-s
+set-option        -g           base-index 1
+set-option        -g           renumber-windows on
+set-option        -g           default-terminal "screen-256color"
+set-option        -g           status-left-length 50
+set-window-option -g           mode-keys vi
+
+# sessions
+bind-key      C-b       send-keys 'tat && exit' 'C-m'
+
+# windows, panes and sessions
+bind-key      N         new-session
+bind-key      -         split-window -v -c '#{pane_current_path}'
+bind-key      =         split-window -h -c '#{pane_current_path}'
+bind-key      c         new-window -c "#{pane_current_path}"
+bind-key      b         break-pane -d
+bind-key   -n S-Left    resize-pane -L 2
+bind-key   -n S-Right   resize-pane -R 2
+bind-key   -n S-Down    resize-pane -D 1
+bind-key   -n S-Up      resize-pane -U 1
+bind-key   -n C-S-Left  resize-pane -L 10
+bind-key   -n C-S-Right resize-pane -R 10
+bind-key   -n C-S-Down  resize-pane -D 5
+bind-key   -n C-S-Up    resize-pane -U 5
+bind-key   -n C-f       resize-pane -Z
+unbind-key    z
+
+# navigation & search
+unbind-key -n 'C-\'
+unbind-key    'C-\'
+bind-key   -n 'C-\'      copy-mode
+bind-key      'C-\'      copy-mode
+
+# clipboard: first available of pbcopy, wl-copy, xclip, xsel
+set -s copy-command "sh -c 'if command -v pbcopy >/dev/null 2>&1; then exec pbcopy; elif command -v wl-copy >/dev/null 2>&1; then exec wl-copy; elif command -v xclip >/dev/null 2>&1; then exec xclip -selection clipboard; else exec xsel --clipboard --input; fi'"
+unbind-key -T copy-mode-vi Space
+unbind-key -T copy-mode-vi Enter
+bind-key   -T copy-mode-vi v     send-keys -X begin-selection
+bind-key   -T copy-mode-vi y     send-keys -X copy-pipe-and-cancel
+bind-key   -T copy-mode-vi Enter send-keys -X copy-pipe-and-cancel
+
+# quick shortcuts
+unbind-key    k
+bind-key      k      send-keys "clear" enter
+
+is_pane_sync_on="tmux show-window-options | grep 'synchronize-panes on'"
+unbind-key    i
+bind-key      i      if-shell "$is_pane_sync_on" "setw synchronize-panes off; display-message 'synchronize-panes OFF" "setw synchronize-panes on; display-message 'synchronize-panes ON"
+
+# external
+unbind-key    o
+bind-key      o   new-window -n "Opening in GitHub..." -d -c "#{pane_current_path}" "git-open"
+bind-key   -n C-t split-window -v -c "#{pane_current_path}" "git status > /dev/null 2>&1 && tig"
+
+# navigation
+is_vim="ps -o state= -o comm= -t '#{pane_tty}' \
+    | grep -iqE '^[^TXZ ]+ +(\\S+\\/)?g?(view|n?vim?x?)(diff)?$'"
+bind-key -n C-Left  if-shell "$is_vim" "send-keys C-h" "select-pane -L"
+bind-key -n C-Down  if-shell "$is_vim" "send-keys C-j" "select-pane -D"
+bind-key -n C-Up    if-shell "$is_vim" "send-keys C-k" "select-pane -U"
+bind-key -n C-Right if-shell "$is_vim" "send-keys C-l" "select-pane -R"
+
+bind-key -T copy-mode-vi C-Left  select-pane -L
+bind-key -T copy-mode-vi C-Down  select-pane -D
+bind-key -T copy-mode-vi C-Up    select-pane -U
+bind-key -T copy-mode-vi C-Right select-pane -R

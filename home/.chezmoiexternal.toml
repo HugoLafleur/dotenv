@@ -1,0 +1,19 @@
+# Third-party code that chezmoi fetches into the target home.
+
+[".vim/autoload/plug.vim"]
+    type = "file"
+    url = "https://raw.githubusercontent.com/junegunn/vim-plug/master/plug.vim"
+    refreshPeriod = "168h"
+
+[".tmux/plugins/tpm"]
+    type = "git-repo"
+    url = "https://github.com/tmux-plugins/tpm.git"
+    refreshPeriod = "168h"
+
+# Hack Nerd Font, for the glyphs in the tmux status bar and the Powerlevel10k
+# prompt. Linux only (macOS uses the Homebrew cask, see run_after_16-fonts.sh);
+# skipped with DOTENV_SKIP_FONTS=1, see .chezmoiignore.
+[".local/share/fonts/HackNerdFont"]
+    type = "archive"
+    url = "https://github.com/ryanoasis/nerd-fonts/releases/latest/download/Hack.tar.xz"
+    refreshPeriod = "168h"

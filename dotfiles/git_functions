@@ -1,8 +1,0 @@
-#!/bin/bash
-
-github_open_repo_page () {
-
-   open $(git config --get remote.origin.url | sed -E 's/ssh:\/\/git@([a-z|\.]+):[0-9]+(.+)/https:\/\/\1\2/g')
-
-}
-

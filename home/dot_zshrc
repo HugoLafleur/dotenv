@@ -1,0 +1,42 @@
+# ~/.zshrc, managed by chezmoi. Edit with: chezmoi edit ~/.zshrc
+
+typeset -U path
+# Homebrew is not on PATH by default on Apple Silicon.
+for brew in /opt/homebrew/bin/brew /usr/local/bin/brew; do
+  if [[ -x $brew ]]; then eval "$($brew shellenv)"; break; fi
+done
+path=("$HOME/.local/bin" $path)
+
+# Attach to tmux, or start a session named after the directory (tat), when an
+# interactive shell starts outside tmux. Opt out with DOTENV_NO_AUTO_TMUX=1.
+# This stays above the p10k instant prompt, which must not see console I/O.
+if [[ -o interactive && -z $TMUX && -z $DOTENV_NO_AUTO_TMUX && -t 0 && -t 1 ]] \
+    && (( $+commands[tmux] )); then
+  tmux attach 2>/dev/null || tat
+fi
+
+# Enable Powerlevel10k instant prompt. Should stay close to the top of ~/.zshrc.
+# Initialization code that may require console input (password prompts, [y/n]
+# confirmations, etc.) must go above this block; everything else may go below.
+if [[ -r "${XDG_CACHE_HOME:-$HOME/.cache}/p10k-instant-prompt-${(%):-%n}.zsh" ]]; then
+  source "${XDG_CACHE_HOME:-$HOME/.cache}/p10k-instant-prompt-${(%):-%n}.zsh"
+fi
+
+# Prezto. Modules and the powerlevel10k prompt are chosen in ~/.zpreztorc.
+if [[ -s "${ZDOTDIR:-$HOME}/.zprezto/init.zsh" ]]; then
+  source "${ZDOTDIR:-$HOME}/.zprezto/init.zsh"
+fi
+
+export VISUAL=vim
+export EDITOR="$VISUAL"
+export GPG_TTY=$TTY
+setopt clobber
+
+# fzf key bindings: C-r history, C-t files, M-c cd (fzf 0.48+, as in Homebrew).
+if (( $+commands[fzf] )) && fzf --zsh >/dev/null 2>&1; then
+  source <(fzf --zsh)
+fi
+
+# Powerlevel10k configuration. To change it, run `p10k configure`, then copy the
+# new ~/.p10k.zsh into the repo with: chezmoi add ~/.p10k.zsh
+[[ -f ~/.p10k.zsh ]] && source ~/.p10k.zsh
