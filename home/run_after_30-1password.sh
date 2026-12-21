@@ -6,6 +6,7 @@
 #          checking its signing key against a pinned fingerprint. Installs
 #          1password-cli (amd64, arm64), plus the 1password app on amd64 when a
 #          graphical session is running (so not on a server you SSH into).
+#          Where the app is installed, hides its duplicate launcher entry.
 # Anything already installed is left alone. Signing in stays manual: see README.
 # Skip with DOTENV_SKIP_1PASSWORD=1. A failure here only warns: the vim and
 # tmux setup is already in place when this runs.
@@ -74,12 +75,34 @@ if [ "$arch" = amd64 ] && [ -n "${DISPLAY:-}${WAYLAND_DISPLAY:-}" ] &&
    ! command -v 1password >/dev/null 2>&1 && [ ! -x /opt/1Password/1password ]; then
   want="$want 1password"
 fi
-[ -n "$want" ] || exit 0
 
 SUDO=""
 [ "$(id -u)" -eq 0 ] || SUDO="sudo"
 export DEBIAN_FRONTEND=noninteractive
 fail() { warn "$*"; warn "install 1Password yourself: $DOWNLOADS"; exit 0; }
+
+# The app's package also ships its old launcher entry, 1password.desktop, as a
+# stub marked Hidden=true next to the real com.onepassword.OnePassword.desktop.
+# Some launchers (COSMIC's, pop-launcher) ignore Hidden and list 1Password
+# twice. Divert the stub away: dpkg then writes it to 1password.desktop.distrib
+# on upgrades, which launchers don't read. Nothing refers to the stub; the
+# onepassword:// links use the real entry. Undo with:
+#   sudo dpkg-divert --local --rename --remove /usr/share/applications/1password.desktop
+hide_launcher_stub() {
+  stub=/usr/share/applications/1password.desktop
+  if [ ! -f "$stub" ] || [ ! -f /usr/share/applications/com.onepassword.OnePassword.desktop ] ||
+     ! grep -qx 'Hidden=true' "$stub"; then
+    return 0
+  fi
+  echo "dotenv: hiding 1Password's duplicate launcher entry ($stub)"
+  $SUDO dpkg-divert --local --rename --add "$stub" >/dev/null ||
+    warn "could not divert $stub; 1Password may show twice in the launcher"
+}
+
+if [ -z "$want" ]; then
+  hide_launcher_stub
+  exit 0
+fi
 
 # The repository may already be set up, as a .list (1Password's docs) or as a
 # deb822 .sources file (what the 1Password app's package switches it to).
@@ -137,3 +160,4 @@ else
   echo "dotenv: 1Password CLI installed, without the app ($why)."
   echo "dotenv: Add your account to the CLI with: op account add"
 fi
+hide_launcher_stub

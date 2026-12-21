@@ -77,6 +77,10 @@ else
     if [ "$n" -le 1 ]; then pass "1Password: at most one active apt source ($n)"; else fail "1Password: $n active apt sources"; fi
     apt_warn="$(apt-cache policy 2>&1 >/dev/null | grep -i 1password)"
     if [ -z "$apt_warn" ]; then pass "1Password: apt reads its source without warnings"; else fail "1Password: apt warns:"; echo "$apt_warn"; fi
+    if [ -f /usr/share/applications/com.onepassword.OnePassword.desktop ]; then
+      check "1Password: one launcher entry (the old 1password.desktop stub is diverted)" \
+        test ! -e /usr/share/applications/1password.desktop
+    fi
   fi
 fi
 

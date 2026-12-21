@@ -74,14 +74,21 @@ bootstrap() {
   DISPLAY=:0 chezmoi apply --source "$SRC" --no-tty
   if [ "$(dpkg --print-architecture)" = amd64 ]; then
     dpkg -s 1password >/dev/null 2>&1 || { echo "the 1Password app was not installed"; exit 1; }
+    stub=/usr/share/applications/1password.desktop
+    grep -q 'local diversion' <<<"$(dpkg-divert --list "$stub")" || { echo "$stub is not diverted"; exit 1; }
+    [ -f "$stub.distrib" ] || { echo "$stub.distrib missing"; exit 1; }
+    [ -f /usr/share/applications/com.onepassword.OnePassword.desktop ] || { echo "the real launcher entry is gone"; exit 1; }
+    # like a 1Password update: the package's files are written again
+    sudo apt-get install --reinstall -y -qq 1password >/dev/null 2>&1
+    [ ! -e "$stub" ] || { echo "reinstalling 1password brought $stub back"; exit 1; }
   elif dpkg -s 1password >/dev/null 2>&1; then
     echo "the 1Password app was installed on $(dpkg --print-architecture)"; exit 1
   fi
   # pipefail: a failing smoke check fails this step, not just the grep
   "$SRC/tests/smoke.sh" --tools | grep -E '^(ok|FAIL|skip) .*1Password'
   out="$(DISPLAY=:0 chezmoi apply --source "$SRC" --no-tty 2>&1)"
-  if grep -q 'dotenv: \(apt-get\|brew\|installing\)' <<<"$out"; then
-    echo "re-apply reinstalled something:"; echo "$out"; exit 1
+  if grep -q 'dotenv: \(apt-get\|brew\|installing\|hiding\)' <<<"$out"; then
+    echo "re-apply redid something:"; echo "$out"; exit 1
   fi
   echo "desktop OK"
 }
