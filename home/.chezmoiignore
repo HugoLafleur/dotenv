@@ -9,3 +9,9 @@
 .zlogin
 .zlogout
 {{ end }}
+
+# Hack Nerd Font is downloaded into ~/.local/share/fonts on Linux only (macOS
+# installs the Homebrew cask), and not at all with DOTENV_SKIP_FONTS=1.
+{{ if or (ne .chezmoi.os "linux") (eq (env "DOTENV_SKIP_FONTS") "1") }}
+.local/share/fonts/HackNerdFont
+{{ end }}

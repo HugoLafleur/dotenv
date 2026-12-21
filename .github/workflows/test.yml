@@ -24,7 +24,8 @@ jobs:
             home/dot_local/bin/executable_tat \
             home/run_before_00-backup.sh \
             home/run_before_10-packages.sh \
-            home/run_after_15-prezto.sh
+            home/run_after_15-prezto.sh \
+            home/run_after_16-fonts.sh
 
   linux:
     runs-on: ubuntu-latest

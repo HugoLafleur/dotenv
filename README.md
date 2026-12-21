@@ -10,7 +10,7 @@ On a new machine:
 sh -c "$(curl -fsLS get.chezmoi.io)" -- -b "$HOME/.local/bin" init --apply --branch vim-tmux-only HugoLafleur/dotenv
 ```
 
-This installs chezmoi into `~/.local/bin` (without `-b`, it goes into `./bin` under the current directory). `--branch` is only needed until the branch is merged. Chezmoi installs the missing tools (vim, tmux, git, fzf, ag, tig), writes the configs, and installs the vim and tmux plugins. On macOS it also sets up zsh with prezto.
+This installs chezmoi into `~/.local/bin` (without `-b`, it goes into `./bin` under the current directory). `--branch` is only needed until the branch is merged. Chezmoi installs the missing tools (vim, tmux, git, fzf, ag, tig), writes the configs, and installs the vim and tmux plugins and Hack Nerd Font. On macOS it also sets up zsh with prezto.
 
 On Linux the shell stays bash: chezmoi doesn't touch `~/.bashrc` or any zsh file.
 
@@ -18,9 +18,19 @@ Options (environment variables):
 
 - `DOTENV_SKIP_PACKAGES=1`: don't install packages.
 - `DOTENV_SKIP_PLUGINS=1`: don't install prezto or the vim and tmux plugins.
+- `DOTENV_SKIP_FONTS=1`: don't install Hack Nerd Font (e.g. on a server you only SSH into).
 - `DOTENV_NO_AUTO_TMUX=1` (macOS, at shell start, e.g. in your terminal profile): don't attach to tmux when zsh starts.
 
 If a machine has no supported package manager, the install prints the missing tools and continues.
+
+## Font
+
+The tmux status bar and the Powerlevel10k prompt use [Nerd Font](https://www.nerdfonts.com) glyphs, so the install adds Hack Nerd Font:
+
+- macOS: the Homebrew cask `font-hack-nerd-font`, unless a Hack Nerd Font is already in `~/Library/Fonts`.
+- Linux: the latest release is downloaded into `~/.local/share/fonts/HackNerdFont` and registered with fontconfig. chezmoi refreshes it weekly.
+
+Then select "Hack Nerd Font Mono" in your terminal's settings: the install can't do that part. The font is only needed on the machine whose terminal you look at, not on servers you SSH into.
 
 ## zsh (macOS)
 
@@ -28,7 +38,7 @@ The zsh layer is installed only on macOS. It doesn't change your login shell, be
 
 - [Prezto](https://github.com/sorin-ionescu/prezto) is cloned into `~/.zprezto` with its submodules. `~/.zshenv`, `~/.zprofile`, `~/.zlogin` and `~/.zlogout` link to its runcoms; `~/.zshrc` and `~/.zpreztorc` come from this repo. Update prezto with `zprezto-update`.
 - Modules: environment, terminal, editor (emacs keys), history, directory, spectrum, utility, completion, history-substring-search, prompt.
-- The prompt is [Powerlevel10k](https://github.com/romkatv/powerlevel10k), configured by `~/.p10k.zsh`. Its icons need a [Nerd Font](https://www.nerdfonts.com) (v3) in the terminal, which you have to install and select yourself. To change the prompt, run `p10k configure`, then `chezmoi add ~/.p10k.zsh`.
+- The prompt is [Powerlevel10k](https://github.com/romkatv/powerlevel10k), configured by `~/.p10k.zsh`. Its icons need the Nerd Font (see [Font](#font)) selected in the terminal. To change the prompt, run `p10k configure`, then `chezmoi add ~/.p10k.zsh`.
 - fzf key bindings: `C-r` history, `C-t` files, `M-c` cd.
 - An interactive zsh outside tmux attaches to an existing tmux session, or creates one named after the directory (`tat`). Set `DOTENV_NO_AUTO_TMUX=1` to turn this off.
 
@@ -64,11 +74,12 @@ home/
   dot_zpreztorc                    ~/.zpreztorc (macOS; prezto modules and theme)
   dot_p10k.zsh                     ~/.p10k.zsh (macOS; Powerlevel10k prompt)
   symlink_dot_z*.tmpl              ~/.zshenv, ~/.zprofile, ~/.zlogin, ~/.zlogout -> prezto runcoms (macOS)
-  .chezmoiignore                   skips the zsh files on Linux
-  .chezmoiexternal.toml            vim-plug and TPM, fetched into place
+  .chezmoiignore                   skips the zsh files on Linux, and the font on macOS or with DOTENV_SKIP_FONTS=1
+  .chezmoiexternal.toml            vim-plug, TPM and (Linux) Hack Nerd Font, fetched into place
   run_before_00-backup.sh          moves aside old files on first apply
   run_before_10-packages.sh        installs missing tools
   run_after_15-prezto.sh           clones prezto if ~/.zprezto is missing (macOS)
+  run_after_16-fonts.sh            installs the font cask (macOS) or registers the font (Linux)
   run_onchange_after_20-plugins.sh installs vim and tmux plugins when their lists change
 tests/
   smoke.sh                         checks an applied home
@@ -101,7 +112,7 @@ The vim-tmux-navigator plugin takes `C-h`, `C-j`, `C-k` and `C-l` in every pane,
 
 tmux-continuum saves your sessions every 15 minutes, through a call in the status bar. It stays off while a second tmux server is running, so saves from two servers don't overwrite each other. There's no manual save key: tmux-resurrect's `prefix C-s` is taken by send-prefix.
 
-The status bar is the themepack's `powerline/block/cyan`, with the session, user and window on the left and the time and date on the right. The separators are Nerd Font glyphs.
+The status bar is the themepack's `powerline/block/cyan`, with the session, user and window on the left and the time and date on the right. The separators are Nerd Font glyphs (see [Font](#font)).
 
 In vim, leader is `Space`. `C-n` toggles NERDTree, `C-p` and `C-o` open files with fzf, `C-q` and `C-e` move between tabs.
 
@@ -109,14 +120,14 @@ In vim, leader is `Space`. `C-n` toggles NERDTree, `C-p` and `C-o` open files wi
 
 ## Testing
 
-- `tests/smoke.sh [--tools] [--plugins]` checks an applied home: the files, that vim and tmux load cleanly, that `git-open` parses remote URLs, and that no config reads credentials from files.
+- `tests/smoke.sh [--tools] [--plugins]` checks an applied home: the files, that vim and tmux load cleanly, that `git-open` parses remote URLs, and that no config reads credentials from files. `--plugins` also checks the plugins and that Hack Nerd Font is installed and, on Linux, found by fontconfig.
 - `tests/interactive.py [--only SECTION,...]` checks what you see and press, against an applied home. It needs Python 3 and [pyte](https://github.com/selectel/pyte), a terminal emulator. It runs tmux in a private server, so it never touches a tmux you are using. Sections:
   - `tmux-bindings`: every binding in the table above is present, and the removed ones are absent.
   - `status-bar`: the custom status lines win over the theme's, and the rendered bar shows the session, user, window, time and date, with the round separators and the theme colour. tmux-continuum's auto-save call survives the custom status line, and a due save writes a file (skipped while another tmux server runs).
   - `tmux-keys`: presses the keys through a real terminal: splits, new window, zoom, resize, synchronize, copy to the clipboard, reload, `tat`, `git-open`, `tig`, and moving between vim and tmux panes.
   - `vim`: the mappings and options, then NERDTree, `C-n`, `C-p`/`C-o` with fzf, and the tab keys.
   - `zsh` (macOS only): prezto and its modules are loaded, the prompt is Powerlevel10k with this repo's config (no setup wizard), fzf's `C-r` is bound, and the tmux auto-attach and its opt-out.
-  It can't check that your terminal font has the Nerd Font glyphs.
+  It can't check which font your terminal uses.
 - `tests/fresh-linux.sh [ubuntu:24.04 debian:12]` needs Docker. It builds a bare image with only curl, runs the real bootstrap, then `smoke.sh` and `interactive.py`. It also checks that a second apply changes nothing, that the old symlink layout is backed up, and that zsh files (an old `~/.zshrc` link and `~/.zprezto`) are left alone and zsh isn't installed.
 - CI (`.github/workflows/test.yml`) runs shellcheck, the Linux container tests, a macOS job (smoke and interactive, including zsh), and gitleaks on each push and pull request.
 

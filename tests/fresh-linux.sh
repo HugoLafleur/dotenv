@@ -53,6 +53,13 @@ bootstrap() {
   if [ -n "$diff_out" ]; then echo "managed files differ after apply:"; echo "$diff_out"; exit 1; fi
   chezmoi verify --source "$SRC" --exclude=scripts
   echo "re-apply OK"
+
+  echo "== fonts: registered once fontconfig is there (a desktop always has it)"
+  sudo apt-get install -y -qq fontconfig >/dev/null
+  chezmoi apply --source "$SRC" --no-tty
+  # pipefail: a failing smoke check fails this step, not just the grep
+  "$SRC/tests/smoke.sh" --plugins | grep -E '^(ok|FAIL|skip) .*(Font|font)'
+  echo "fonts OK"
 }
 
 upgrade() {

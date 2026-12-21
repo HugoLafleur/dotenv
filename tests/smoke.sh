@@ -114,6 +114,22 @@ if [ "$want_plugins" = 1 ]; then
   for p in tmux-resurrect tmux-continuum tmux-themepack; do
     check "tmux plugin $p" test -d "$HOME/.tmux/plugins/$p"
   done
+
+  echo "== fonts"
+  if [ "${DOTENV_SKIP_FONTS:-0}" = 1 ]; then
+    echo "skip  (DOTENV_SKIP_FONTS=1)"
+  elif [ "$(uname -s)" = Darwin ]; then
+    check "Hack Nerd Font installed" sh -c \
+      'brew list --cask font-hack-nerd-font >/dev/null 2>&1 || ls "$HOME"/Library/Fonts/HackNerdFont* >/dev/null 2>&1'
+  else
+    check "Hack Nerd Font downloaded to ~/.local/share/fonts" \
+      test -f "$HOME/.local/share/fonts/HackNerdFont/HackNerdFontMono-Regular.ttf"
+    if command -v fc-list >/dev/null 2>&1; then
+      check "fontconfig finds Hack Nerd Font" sh -c "fc-list : family | grep -q 'Hack Nerd Font'"
+    else
+      echo "skip  fontconfig check (fontconfig not installed)"
+    fi
+  fi
 fi
 
 echo
