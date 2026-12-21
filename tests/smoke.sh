@@ -119,6 +119,7 @@ if [ "$want_plugins" = 1 ]; then
   if [ "${DOTENV_SKIP_FONTS:-0}" = 1 ]; then
     echo "skip  (DOTENV_SKIP_FONTS=1)"
   elif [ "$(uname -s)" = Darwin ]; then
+    # shellcheck disable=SC2016  # the inner sh expands $HOME
     check "Hack Nerd Font installed" sh -c \
       'brew list --cask font-hack-nerd-font >/dev/null 2>&1 || ls "$HOME"/Library/Fonts/HackNerdFont* >/dev/null 2>&1'
   else

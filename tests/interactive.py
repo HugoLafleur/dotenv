@@ -383,11 +383,13 @@ def section_status_bar(sb):
     sb.tmux("kill-server")
 
     term = sb.term(["tmux", "-f", TMUX_CONF, "new-session", "-s", "smoke"], cwd=HOME)
-    row = wait_for(lambda: (lambda r: r if "smoke" in r and re.search(r"\d\d:\d\d:\d\d", r)
+    user = getpass.getuser()
+    # #(whoami) is a job: its output appears a moment after the first draw.
+    row = wait_for(lambda: (lambda r: r if "smoke" in r and user in r
+                            and re.search(r"\d\d:\d\d:\d\d", r)
                             else None)(term.rows()[-1]), 20)
     row = row or term.rows()[-1]
     check("smoke" in row, "status bar shows the session name", row)
-    user = getpass.getuser()
     check(user in row, f"status bar shows whoami ({user})", row)
     check("1:0" in row, "status bar shows window:pane 1:0 (windows from 1, panes from 0)", row)
     check(re.search(r"\d\d:\d\d:\d\d", row), "status bar shows the time HH:MM:SS", row)
