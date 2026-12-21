@@ -418,13 +418,29 @@ def section_status_bar(sb):
     save_dir = os.path.join(sb.dir, "resurrect")
     sb.tmux("set", "-g", "@resurrect-dir", save_dir)
     sb.tmux("set", "-g", "@continuum-save-last-timestamp", "0")  # a save is due
+    client = (sb.out("list-clients", "-F", "#{client_name}").split() or [""])[0]
 
     def saved():
-        sb.tmux("refresh-client", "-S")  # redraw the status line: runs the call
+        # Redraw this client's status line, which runs the #(...) call.
+        sb.tmux("refresh-client", "-S", "-t", client)
         return glob.glob(os.path.join(save_dir, "tmux_resurrect_*.txt"))
-    files = wait_for(saved, 30, interval=1.0)
-    check(files, "continuum auto-save writes a tmux-resurrect save file",
-          os.listdir(save_dir) if os.path.isdir(save_dir) else "no save dir")
+    files = wait_for(saved, 40, interval=1.0)
+    detail = None
+    if not files:
+        # Say where it stopped: did the status line run continuum (it updates
+        # the timestamp when it saves), and does running the call directly save?
+        ts = sb.out("show", "-gqv", "@continuum-save-last-timestamp")
+        script = sb.out("show", "-gqv", "@resurrect-save-script-path")
+        sb.tmux("set", "-g", "@continuum-save-last-timestamp", "0")
+        direct = subprocess.run(["bash", "-x", CONTINUUM_HOOK[2:-1]], env=sb.env,
+                                capture_output=True, text=True, timeout=60)
+        after = wait_for(lambda: glob.glob(os.path.join(save_dir, "tmux_resurrect_*.txt")),
+                         15, interval=1.0)
+        detail = (f"{sb.out('-V')}; timestamp after waiting={ts!r} (0: the status line "
+                  f"never ran a due save); save script={script!r}; direct run "
+                  f"rc={direct.returncode}, saved={bool(after)}\n"
+                  + "\n".join(direct.stderr.splitlines()[-40:]))
+    check(files, "continuum auto-save writes a tmux-resurrect save file", detail)
 
 
 # ---------------------------------------------------------- C. tmux keys
