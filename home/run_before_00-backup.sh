@@ -11,8 +11,13 @@ marker="$HOME/.config/dotenv/managed"
 ts=$(date +%Y%m%d-%H%M%S)
 dest="$HOME/.dotenv-backup/$ts"
 
-for name in .vimrc .tmux.conf .vim \
-            .zshrc .zpreztorc .zshenv .zprofile .zlogin .zlogout .p10k.zsh .zprezto; do
+names=".vimrc .tmux.conf .vim"
+# The zsh layer is macOS-only: on Linux, zsh files are not managed, so keep them.
+if [ "$(uname -s)" = Darwin ]; then
+  names="$names .zshrc .zpreztorc .zshenv .zprofile .zlogin .zlogout .p10k.zsh .zprezto"
+fi
+
+for name in $names; do
   p="$HOME/$name"
   if [ -L "$p" ]; then
     mkdir -p "$dest"

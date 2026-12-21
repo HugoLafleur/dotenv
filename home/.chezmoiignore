@@ -1,0 +1,11 @@
+# The zsh layer (prezto, Powerlevel10k) is for macOS. On Linux the shell is
+# bash: zsh files and ~/.bashrc are left alone.
+{{ if ne .chezmoi.os "darwin" }}
+.zshrc
+.zpreztorc
+.p10k.zsh
+.zshenv
+.zprofile
+.zlogin
+.zlogout
+{{ end }}

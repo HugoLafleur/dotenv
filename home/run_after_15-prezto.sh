@@ -5,8 +5,11 @@
 # Not a chezmoi external: on an upgrade the backup script moves an old
 # ~/.zprezto aside during the same apply, and chezmoi would then try to pull
 # into the directory that was just moved.
+# macOS only, like the rest of the zsh layer.
 # Skip with DOTENV_SKIP_PLUGINS=1 (it needs the network).
 set -eu
+
+[ "$(uname -s)" = Darwin ] || exit 0
 
 dir="$HOME/.zprezto"
 [ -f "$dir/init.zsh" ] && exit 0

@@ -1,6 +1,7 @@
 #!/bin/bash
-# Install the missing tools: vim tmux git fzf ag tig zsh, and ps (the tmux
+# Install the missing tools: vim tmux git fzf ag tig, and ps (the tmux
 # vim-aware pane navigation needs it; minimal Debian images lack it).
+# zsh comes with macOS, which is the only system the zsh layer is for.
 # Supports Homebrew (macOS) and apt (Debian/Ubuntu). Installs only what is missing.
 # Skip with DOTENV_SKIP_PACKAGES=1.
 set -euo pipefail
@@ -10,7 +11,7 @@ if [ "${DOTENV_SKIP_PACKAGES:-0}" = "1" ]; then
   exit 0
 fi
 
-REQUIRED="vim tmux git fzf ag tig zsh ps"
+REQUIRED="vim tmux git fzf ag tig ps"
 
 # Package name for a command, per package manager ($1 = manager, $2 = command).
 pkg_name() {
@@ -71,8 +72,9 @@ else
   esac
 fi
 
-# Changing the login shell needs the user's password, so only suggest it.
+# On macOS, suggest zsh (the zsh layer's shell) if it is not the login shell.
+# Changing it needs the user's password, so only suggest it.
 login_shell="$(basename "${SHELL:-}")"
-if [ "$login_shell" != zsh ] && command -v zsh >/dev/null 2>&1; then
-  echo "dotenv: your login shell is ${login_shell:-unknown}. To use zsh: chsh -s \"$(command -v zsh)\""
+if [ "$manager" = brew ] && [ "$login_shell" != zsh ]; then
+  echo "dotenv: your login shell is ${login_shell:-unknown}. To use zsh: chsh -s /bin/zsh"
 fi

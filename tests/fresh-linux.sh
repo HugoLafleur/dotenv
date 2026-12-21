@@ -31,7 +31,14 @@ bootstrap() {
   echo "== smoke"
   "$SRC/tests/smoke.sh" --tools --plugins
 
-  echo "== interactive: key bindings, keystrokes, status bar, vim, zsh prompt"
+  echo "== Linux keeps bash: no zsh layer"
+  for f in .zshrc .zpreztorc .p10k.zsh .zshenv .zprofile .zlogin .zlogout .zprezto; do
+    if [ -e "$HOME/$f" ] || [ -L "$HOME/$f" ]; then echo "$HOME/$f was created on Linux"; exit 1; fi
+  done
+  if command -v zsh >/dev/null 2>&1; then echo "zsh was installed on Linux"; exit 1; fi
+  echo "no zsh layer OK"
+
+  echo "== interactive: key bindings, keystrokes, status bar, vim"
   # Installed only now, so the "fresh machine" precondition above stays honest.
   sudo apt-get install -y -qq python3 python3-pyte >/dev/null
   python3 "$SRC/tests/interactive.py"
@@ -59,9 +66,9 @@ upgrade() {
   ln -s "$HOME/old/dotfiles/vimrc" "$HOME/.vimrc"
   ln -s "$HOME/old/dotfiles/tmux.conf" "$HOME/.tmux.conf"
   ln -s "$HOME/old/dotfiles/vim" "$HOME/.vim"
+  # zsh files are not managed on Linux: they must be left exactly as they are
   echo "OLD ZSHRC" > "$HOME/old/dotfiles/zshrc"
   ln -s "$HOME/old/dotfiles/zshrc" "$HOME/.zshrc"
-  # a hand-installed prezto with a local edit, like the old init.sh left behind
   mkdir -p "$HOME/.zprezto/runcoms"
   echo "local edit" > "$HOME/.zprezto/runcoms/zpreztorc"
 
@@ -79,14 +86,13 @@ upgrade() {
   # shellcheck disable=SC2088  # "~/..." is a label
   check "~/.vimrc is now a regular file" "[ -f '$HOME/.vimrc' ] && [ ! -L '$HOME/.vimrc' ]"
   # shellcheck disable=SC2088  # "~/..." is a label
-  check "~/.zshrc is now a regular file" "[ -f '$HOME/.zshrc' ] && [ ! -L '$HOME/.zshrc' ]"
-  # shellcheck disable=SC2088  # "~/..." is a label
   check "~/.vim is now a regular directory" "[ -d '$HOME/.vim' ] && [ ! -L '$HOME/.vim' ]"
   check "symlinks recorded in backup" "grep -q '.vimrc -> ' $HOME/.dotenv-backup/*/symlinks.txt"
-  check "old checkout zshrc untouched" "grep -qx 'OLD ZSHRC' '$HOME/old/dotfiles/zshrc'"
-  check "zshrc symlink recorded in backup" "grep -q '.zshrc -> ' $HOME/.dotenv-backup/*/symlinks.txt"
-  check "old ~/.zprezto moved to backup" "ls $HOME/.dotenv-backup/*/.zprezto/runcoms/zpreztorc >/dev/null 2>&1"
-  check "fresh prezto cloned with submodules" "[ -f '$HOME/.zprezto/modules/prompt/external/powerlevel10k/powerlevel10k.zsh-theme' ]"
+  # shellcheck disable=SC2088  # "~/..." is a label
+  check "~/.zshrc still links to the old checkout" "[ \"\$(readlink '$HOME/.zshrc')\" = '$HOME/old/dotfiles/zshrc' ]"
+  # shellcheck disable=SC2088  # "~/..." is a label
+  check "~/.zprezto left in place with its local edit" "grep -qx 'local edit' '$HOME/.zprezto/runcoms/zpreztorc'"
+  check "zsh files not in the backup" "! grep -q 'zsh' $HOME/.dotenv-backup/*/symlinks.txt && ! ls -d $HOME/.dotenv-backup/*/.zprezto >/dev/null 2>&1"
   check "smoke passes on upgraded home" "'$SRC/tests/smoke.sh' --tools --plugins >/dev/null"
   [ "$fail" -eq 0 ] || exit 1
   echo "upgrade OK"

@@ -1,6 +1,6 @@
 # dotenv
 
-My vim, tmux and zsh setup, managed with [chezmoi](https://www.chezmoi.io). Works on macOS (Homebrew) and Debian/Ubuntu (apt).
+My vim and tmux setup, plus zsh on macOS, managed with [chezmoi](https://www.chezmoi.io). Works on macOS (Homebrew) and Debian/Ubuntu (apt).
 
 ## Install
 
@@ -10,24 +10,26 @@ On a new machine:
 sh -c "$(curl -fsLS get.chezmoi.io)" -- -b "$HOME/.local/bin" init --apply --branch vim-tmux-only HugoLafleur/dotenv
 ```
 
-This installs chezmoi into `~/.local/bin` (without `-b`, it goes into `./bin` under the current directory). `--branch` is only needed until the branch is merged. Chezmoi installs the missing tools (vim, tmux, git, fzf, ag, tig, zsh), writes the configs, and installs prezto and the vim and tmux plugins.
+This installs chezmoi into `~/.local/bin` (without `-b`, it goes into `./bin` under the current directory). `--branch` is only needed until the branch is merged. Chezmoi installs the missing tools (vim, tmux, git, fzf, ag, tig), writes the configs, and installs the vim and tmux plugins. On macOS it also sets up zsh with prezto.
 
-It doesn't change your login shell, because that needs your password. If it isn't zsh, the install prints the command to run, e.g. `chsh -s /usr/bin/zsh`.
+On Linux the shell stays bash: chezmoi doesn't touch `~/.bashrc` or any zsh file.
 
 Options (environment variables):
 
 - `DOTENV_SKIP_PACKAGES=1`: don't install packages.
 - `DOTENV_SKIP_PLUGINS=1`: don't install prezto or the vim and tmux plugins.
-- `DOTENV_NO_AUTO_TMUX=1` (at shell start, e.g. in your terminal profile): don't attach to tmux when zsh starts.
+- `DOTENV_NO_AUTO_TMUX=1` (macOS, at shell start, e.g. in your terminal profile): don't attach to tmux when zsh starts.
 
 If a machine has no supported package manager, the install prints the missing tools and continues.
 
-## zsh
+## zsh (macOS)
+
+The zsh layer is installed only on macOS. It doesn't change your login shell, because that needs your password: if it isn't zsh, the install prints `chsh -s /bin/zsh`.
 
 - [Prezto](https://github.com/sorin-ionescu/prezto) is cloned into `~/.zprezto` with its submodules. `~/.zshenv`, `~/.zprofile`, `~/.zlogin` and `~/.zlogout` link to its runcoms; `~/.zshrc` and `~/.zpreztorc` come from this repo. Update prezto with `zprezto-update`.
 - Modules: environment, terminal, editor (emacs keys), history, directory, spectrum, utility, completion, history-substring-search, prompt.
 - The prompt is [Powerlevel10k](https://github.com/romkatv/powerlevel10k), configured by `~/.p10k.zsh`. Its icons need a [Nerd Font](https://www.nerdfonts.com) (v3) in the terminal, which you have to install and select yourself. To change the prompt, run `p10k configure`, then `chezmoi add ~/.p10k.zsh`.
-- fzf key bindings: `C-r` history, `C-t` files, `M-c` cd. When the system fzf is too old for `fzf --zsh` (Ubuntu 24.04 ships 0.44), the shell uses the newer fzf binary that the vim plugin downloads.
+- fzf key bindings: `C-r` history, `C-t` files, `M-c` cd.
 - An interactive zsh outside tmux attaches to an existing tmux session, or creates one named after the directory (`tat`). Set `DOTENV_NO_AUTO_TMUX=1` to turn this off.
 
 ## Daily use
@@ -43,7 +45,9 @@ Chezmoi writes plain files into `$HOME`, not symlinks into this repo.
 
 ## Migrating from the old setup
 
-The earlier `init.sh` symlinked `~/.vimrc`, `~/.tmux.conf`, `~/.vim`, `~/.zshrc` and the prezto runcoms into a checkout. On the first apply, chezmoi removes those symlinks (recording their targets in `~/.dotenv-backup/<timestamp>/symlinks.txt`) and moves any other existing files there too, including an existing `~/.zprezto` (a fresh one is cloned). The old checkout is never modified. Local edits to the old files, such as extra `PATH` lines in `~/.zprezto/runcoms/zprofile`, stay in the backup; copy back the ones you still need.
+The earlier `init.sh` symlinked `~/.vimrc`, `~/.tmux.conf`, `~/.vim` and the zsh files into a checkout. On the first apply, chezmoi removes those symlinks (recording their targets in `~/.dotenv-backup/<timestamp>/symlinks.txt`) and moves any other existing files there too. The old checkout is never modified.
+
+On macOS this includes `~/.zshrc`, the prezto runcom links, `~/.p10k.zsh` and an existing `~/.zprezto` (a fresh one is cloned). Local edits to those, such as extra `PATH` lines in `~/.zprezto/runcoms/zprofile`, stay in the backup; copy back the ones you still need. On Linux the zsh files and `~/.zprezto` are left where they are.
 
 ## Layout
 
@@ -56,18 +60,19 @@ home/
   dot_vim/colors/                  ~/.vim/colors/
   dot_local/bin/executable_tat     ~/.local/bin/tat (attach/create a session named after the directory)
   dot_local/bin/executable_git-open  ~/.local/bin/git-open (open the repo's web page)
-  dot_zshrc                        ~/.zshrc
-  dot_zpreztorc                    ~/.zpreztorc (prezto modules and theme)
-  dot_p10k.zsh                     ~/.p10k.zsh (Powerlevel10k prompt)
-  symlink_dot_z*.tmpl              ~/.zshenv, ~/.zprofile, ~/.zlogin, ~/.zlogout -> prezto runcoms
+  dot_zshrc                        ~/.zshrc (macOS)
+  dot_zpreztorc                    ~/.zpreztorc (macOS; prezto modules and theme)
+  dot_p10k.zsh                     ~/.p10k.zsh (macOS; Powerlevel10k prompt)
+  symlink_dot_z*.tmpl              ~/.zshenv, ~/.zprofile, ~/.zlogin, ~/.zlogout -> prezto runcoms (macOS)
+  .chezmoiignore                   skips the zsh files on Linux
   .chezmoiexternal.toml            vim-plug and TPM, fetched into place
   run_before_00-backup.sh          moves aside old files on first apply
   run_before_10-packages.sh        installs missing tools
-  run_after_15-prezto.sh           clones prezto if ~/.zprezto is missing
+  run_after_15-prezto.sh           clones prezto if ~/.zprezto is missing (macOS)
   run_onchange_after_20-plugins.sh installs vim and tmux plugins when their lists change
 tests/
   smoke.sh                         checks an applied home
-  interactive.py                   drives tmux, vim and zsh in a terminal emulator
+  interactive.py                   drives tmux, vim and zsh (macOS) in a terminal emulator
   fresh-linux.sh                   bootstraps a bare Ubuntu/Debian container
   Dockerfile
 ```
@@ -97,7 +102,7 @@ The status bar is the themepack's `powerline/block/cyan`, with the session, user
 
 In vim, leader is `Space`. `C-n` toggles NERDTree, `C-p` and `C-o` open files with fzf, `C-q` and `C-e` move between tabs.
 
-`~/.zshrc` puts `~/.local/bin` on `PATH`, so `tat` and `git-open` work inside tmux.
+`tat` and `git-open` need `~/.local/bin` on `PATH`. On macOS `~/.zshrc` adds it; on Ubuntu and Debian the stock `~/.profile` adds it at login once the directory exists.
 
 ## Testing
 
@@ -107,10 +112,10 @@ In vim, leader is `Space`. `C-n` toggles NERDTree, `C-p` and `C-o` open files wi
   - `status-bar`: the custom status lines win over the theme's, and the rendered bar shows the session, user, window, time and date, with the round separators and the theme colour.
   - `tmux-keys`: presses the keys through a real terminal: splits, new window, zoom, resize, synchronize, copy to the clipboard, reload, `tat`, `git-open`, `tig`, and moving between vim and tmux panes.
   - `vim`: the mappings and options, then NERDTree, `C-n`, `C-p`/`C-o` with fzf, and the tab keys.
-  - `zsh`: prezto and its modules are loaded, the prompt is Powerlevel10k with this repo's config (no setup wizard), fzf's `C-r` is bound, and the tmux auto-attach and its opt-out.
+  - `zsh` (macOS only): prezto and its modules are loaded, the prompt is Powerlevel10k with this repo's config (no setup wizard), fzf's `C-r` is bound, and the tmux auto-attach and its opt-out.
   It can't check that your terminal font has the Nerd Font glyphs.
-- `tests/fresh-linux.sh [ubuntu:24.04 debian:12]` needs Docker. It builds a bare image with only curl, runs the real bootstrap, then `smoke.sh` and `interactive.py`. It also checks that a second apply changes nothing, and that the old symlink layout (including `~/.zshrc` and an old `~/.zprezto`) is backed up.
-- CI (`.github/workflows/test.yml`) runs shellcheck, the Linux container tests, a macOS job (smoke and interactive), and gitleaks on each push and pull request.
+- `tests/fresh-linux.sh [ubuntu:24.04 debian:12]` needs Docker. It builds a bare image with only curl, runs the real bootstrap, then `smoke.sh` and `interactive.py`. It also checks that a second apply changes nothing, that the old symlink layout is backed up, and that zsh files (an old `~/.zshrc` link and `~/.zprezto`) are left alone and zsh isn't installed.
+- CI (`.github/workflows/test.yml`) runs shellcheck, the Linux container tests, a macOS job (smoke and interactive, including zsh), and gitleaks on each push and pull request.
 
 CI is a soft gate: the checks report on pull requests but are not required by branch protection. To make one required, add it under Settings → Branches → required status checks.
 

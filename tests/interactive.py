@@ -592,6 +592,9 @@ PREZTO_MODULES = ["environment", "terminal", "editor", "history", "directory", "
 
 
 def section_zsh(sb):
+    if sys.platform != "darwin":
+        print("skip  zsh: the zsh layer is macOS-only (Linux keeps its bash setup)")
+        return
     zprezto = os.path.join(HOME, ".zprezto")
     check(os.path.isfile(os.path.join(zprezto, "init.zsh")), "prezto is installed (~/.zprezto)")
     check(os.path.isfile(os.path.join(zprezto, "modules/prompt/external/powerlevel10k/"
