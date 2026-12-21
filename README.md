@@ -10,7 +10,7 @@ On a new machine:
 sh -c "$(curl -fsLS get.chezmoi.io)" -- -b "$HOME/.local/bin" init --apply HugoLafleur/dotenv
 ```
 
-This installs chezmoi into `~/.local/bin` (without `-b`, it goes into `./bin` under the current directory). Chezmoi installs the missing tools (vim, tmux, git, fzf, ag, tig), writes the configs, and installs the vim and tmux plugins and Hack Nerd Font. On macOS it also sets up zsh with prezto.
+This installs chezmoi into `~/.local/bin` (without `-b`, it goes into `./bin` under the current directory). Chezmoi installs the missing tools (vim, tmux, git, fzf, ag, tig), writes the configs, and installs the vim and tmux plugins, Hack Nerd Font and [1Password](#1password). On macOS it also sets up zsh with prezto.
 
 On Linux the shell stays bash: chezmoi doesn't touch `~/.bashrc` or any zsh file.
 
@@ -19,6 +19,7 @@ Options (environment variables):
 - `DOTENV_SKIP_PACKAGES=1`: don't install packages.
 - `DOTENV_SKIP_PLUGINS=1`: don't install prezto or the vim and tmux plugins.
 - `DOTENV_SKIP_FONTS=1`: don't install Hack Nerd Font (e.g. on a server you only SSH into).
+- `DOTENV_SKIP_1PASSWORD=1`: don't install 1Password.
 - `DOTENV_NO_AUTO_TMUX=1` (macOS, at shell start, e.g. in your terminal profile): don't attach to tmux when zsh starts.
 
 If a machine has no supported package manager, the install prints the missing tools and continues.
@@ -31,6 +32,23 @@ The tmux status bar and the Powerlevel10k prompt use [Nerd Font](https://www.ner
 - Linux: the latest release is downloaded into `~/.local/share/fonts/HackNerdFont` and registered with fontconfig. chezmoi refreshes it weekly.
 
 Then select "Hack Nerd Font Mono" in your terminal's settings: the install can't do that part. The font is only needed on the machine whose terminal you look at, not on servers you SSH into.
+
+## 1Password
+
+The install adds the [1Password CLI](https://developer.1password.com/docs/cli/) (`op`) and the 1Password app, which lets the CLI unlock with Touch ID or your system password instead of your account password. Whatever is already installed is left alone, so on a machine that has both this step does nothing.
+
+- macOS: the Homebrew casks `1password-cli` and `1password`. The app is skipped if `1Password.app` is already in `/Applications` or `~/Applications`.
+- Linux (apt): 1Password's apt repository is added as [their docs](https://developer.1password.com/docs/cli/get-started/) describe, after checking that its signing key has the pinned fingerprint `3FEF 9748 469A DBE1 5DA7 CA80 AC2D 6274 2012 EA22`. If the fingerprint doesn't match, nothing is installed. Then it installs `1password-cli` (amd64 and arm64), and the `1password` app on amd64 when you run the install from a desktop session. Over SSH (no `DISPLAY` or `WAYLAND_DISPLAY`) and on arm64 you get only the CLI.
+
+Then, once per machine:
+
+1. Open the app and sign in to your account.
+2. Settings → Developer → turn on "Integrate with 1Password CLI". On Linux, also turn on Settings → Security → "Unlock using system authentication".
+3. Check with `op vault list`: the app asks you to approve, then the CLI lists your vaults.
+
+Without the app (a server), add your account to the CLI with `op account add`.
+
+A failed 1Password install prints a warning and doesn't fail the rest of the install.
 
 ## zsh (macOS)
 
@@ -81,6 +99,7 @@ home/
   run_after_15-prezto.sh           clones prezto if ~/.zprezto is missing (macOS)
   run_after_16-fonts.sh            installs the font cask (macOS) or registers the font (Linux)
   run_onchange_after_20-plugins.sh installs vim and tmux plugins when their lists change
+  run_after_30-1password.sh        installs the 1Password CLI and app if missing
 tests/
   smoke.sh                         checks an applied home
   interactive.py                   drives tmux, vim and zsh (macOS) in a terminal emulator
@@ -120,7 +139,7 @@ In vim, leader is `Space`. `C-n` toggles NERDTree, `C-p` and `C-o` open files wi
 
 ## Testing
 
-- `tests/smoke.sh [--tools] [--plugins]` checks an applied home: the files, that vim and tmux load cleanly, that `git-open` parses remote URLs, and that no config reads credentials from files. `--plugins` also checks the plugins and that Hack Nerd Font is installed and, on Linux, found by fontconfig.
+- `tests/smoke.sh [--tools] [--plugins]` checks an applied home: the files, that vim and tmux load cleanly, that `git-open` parses remote URLs, and that no config reads credentials from files. `--tools` also checks the tools and 1Password: `op` runs, the app is installed (macOS), and there is at most one 1Password apt source, which apt reads without warnings (Linux). `--plugins` also checks the plugins and that Hack Nerd Font is installed and, on Linux, found by fontconfig.
 - `tests/interactive.py [--only SECTION,...]` checks what you see and press, against an applied home. It needs Python 3 and [pyte](https://github.com/selectel/pyte), a terminal emulator. It runs tmux in a private server, so it never touches a tmux you are using. Sections:
   - `tmux-bindings`: every binding in the table above is present, and the removed ones are absent.
   - `status-bar`: the custom status lines win over the theme's, and the rendered bar shows the session, user, window, time and date, with the round separators and the theme colour. tmux-continuum's auto-save call survives the custom status line, and a due save writes a file (skipped while another tmux server runs).
@@ -128,11 +147,11 @@ In vim, leader is `Space`. `C-n` toggles NERDTree, `C-p` and `C-o` open files wi
   - `vim`: the mappings and options, then NERDTree, `C-n`, `C-p`/`C-o` with fzf, and the tab keys.
   - `zsh` (macOS only): prezto and its modules are loaded, the prompt is Powerlevel10k with this repo's config (no setup wizard), fzf's `C-r` is bound, and the tmux auto-attach and its opt-out.
   It can't check which font your terminal uses.
-- `tests/fresh-linux.sh [ubuntu:24.04 debian:12]` needs Docker. It builds a bare image with only curl, runs the real bootstrap, then `smoke.sh` and `interactive.py`. It also checks that a second apply changes nothing, that the old symlink layout is backed up, and that zsh files (an old `~/.zshrc` link and `~/.zprezto`) are left alone and zsh isn't installed.
-- CI (`.github/workflows/test.yml`) runs shellcheck, the Linux container tests, a macOS job (smoke and interactive, including zsh), and gitleaks on each push and pull request.
+- `tests/fresh-linux.sh [ubuntu:24.04 debian:12]` needs Docker. It builds a bare image with only curl, runs the real bootstrap, then `smoke.sh` and `interactive.py`. It also checks that a second apply changes nothing, that the old symlink layout is backed up, and that zsh files (an old `~/.zshrc` link and `~/.zprezto`) are left alone and zsh isn't installed. For 1Password it checks the repository's pinned key, that the app is installed only with a desktop session (`DISPLAY` set) and only on amd64, and that a repository already set up the way the app leaves it (`1password.sources`) is reused rather than added a second time.
+- CI (`.github/workflows/test.yml`) runs shellcheck, the Linux container tests (Ubuntu and Debian on amd64, Ubuntu on arm64), a macOS job (smoke and interactive, including zsh), and gitleaks on each push and pull request.
 
 CI is a soft gate: the checks report on pull requests but are not required by branch protection. To make one required, add it under Settings → Branches → required status checks.
 
 ## Not included
 
-Work-specific tooling (ServiceNow, cloud CLIs, Kubernetes, 1Password scripts) has been removed from this repo. Scripts that read credentials from files will be rewritten to use the 1Password CLI in a separate change.
+Work-specific tooling (ServiceNow, cloud CLIs, Kubernetes, 1Password scripts) has been removed from this repo. This repo installs the 1Password CLI; the scripts that read credentials from files will be rewritten to use it in a separate repo.
