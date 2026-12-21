@@ -133,6 +133,7 @@ if command -v 1password >/dev/null 2>&1 || [ -x /opt/1Password/1password ]; then
   next_steps
   echo "dotenv:   and Settings > Security > Unlock using system authentication"
 else
-  echo "dotenv: 1Password CLI installed, without the app (no desktop session)."
+  if [ "$arch" = amd64 ]; then why="no desktop session"; else why="1Password has no $arch app package"; fi
+  echo "dotenv: 1Password CLI installed, without the app ($why)."
   echo "dotenv: Add your account to the CLI with: op account add"
 fi
