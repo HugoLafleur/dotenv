@@ -421,8 +421,10 @@ def section_status_bar(sb):
     client = (sb.out("list-clients", "-F", "#{client_name}").split() or [""])[0]
 
     def saved():
-        # Redraw this client's status line, which runs the #(...) call.
+        # Redraw this client's status line, which runs the #(...) call. Keep
+        # reading the terminal: once its buffer is full, tmux stops redrawing.
         sb.tmux("refresh-client", "-S", "-t", client)
+        term.pump(0.2)
         return glob.glob(os.path.join(save_dir, "tmux_resurrect_*.txt"))
     files = wait_for(saved, 40, interval=1.0)
     detail = None
@@ -436,10 +438,25 @@ def section_status_bar(sb):
                                 capture_output=True, text=True, timeout=60)
         after = wait_for(lambda: glob.glob(os.path.join(save_dir, "tmux_resurrect_*.txt")),
                          15, interval=1.0)
+        # Does this tmux run #(...) calls in status-right at all, and redraw?
+        probe = os.path.join(sb.dir, "job.log")
+        settings = {o: sb.out("show", "-gv", o) for o in
+                    ("status", "status-interval", "status-right-length")}
+        flags = sb.out("list-clients", "-F", "#{client_name} #{client_flags} "
+                       "#{client_termname} #{client_width}x#{client_height}")
+        old_right = sb.tmux("show", "-gv", "status-right").stdout.rstrip("\n")
+        sb.tmux("set", "-g", "status-right", f"#(date +%s >> {probe})%H:%M:%S")
+        wait_for(lambda: (sb.tmux("refresh-client", "-S", "-t", client), term.pump(0.2))
+                 and False, 20, interval=1.0)
+        job_runs = open(probe).read().count("\n") if os.path.exists(probe) else 0
+        row = term.rows()[-1].strip()[-30:]
+        sb.tmux("set", "-g", "status-right", old_right)
         detail = (f"{sb.out('-V')}; timestamp after waiting={ts!r} (0: the status line "
                   f"never ran a due save); save script={script!r}; direct run "
                   f"rc={direct.returncode}, saved={bool(after)}\n"
-                  + "\n".join(direct.stderr.splitlines()[-40:]))
+                  f"probe: a plain #(date) in status-right ran {job_runs} times in 20 s; "
+                  f"{settings}; clients: {flags}; status row ends {row!r}\n"
+                  + "\n".join(direct.stderr.splitlines()[-12:]))
     check(files, "continuum auto-save writes a tmux-resurrect save file", detail)
 
 
