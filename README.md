@@ -95,8 +95,11 @@ Prefix is `C-s`.
 | `Shift+Left/Right/Up/Down` | resize pane |
 | `C-\` | copy mode (vi keys; `v` selects, `y` copies to the system clipboard) |
 | `C-h/j/k/l` | move between panes or vim splits (vim-tmux-navigator plugin) |
+| `prefix C-r` | restore the last saved sessions (tmux-resurrect) |
 
 The vim-tmux-navigator plugin takes `C-h`, `C-j`, `C-k` and `C-l` in every pane, so in a shell they no longer delete a character, accept a line, kill to the end of the line or clear the screen. Use the arrow-key bindings instead, or remove the plugin from `~/.tmux.conf` to get them back.
+
+tmux-continuum saves your sessions every 15 minutes, through a call in the status bar. It stays off while a second tmux server is running, so saves from two servers don't overwrite each other. There's no manual save key: tmux-resurrect's `prefix C-s` is taken by send-prefix.
 
 The status bar is the themepack's `powerline/block/cyan`, with the session, user and window on the left and the time and date on the right. The separators are Nerd Font glyphs.
 
@@ -109,7 +112,7 @@ In vim, leader is `Space`. `C-n` toggles NERDTree, `C-p` and `C-o` open files wi
 - `tests/smoke.sh [--tools] [--plugins]` checks an applied home: the files, that vim and tmux load cleanly, that `git-open` parses remote URLs, and that no config reads credentials from files.
 - `tests/interactive.py [--only SECTION,...]` checks what you see and press, against an applied home. It needs Python 3 and [pyte](https://github.com/selectel/pyte), a terminal emulator. It runs tmux in a private server, so it never touches a tmux you are using. Sections:
   - `tmux-bindings`: every binding in the table above is present, and the removed ones are absent.
-  - `status-bar`: the custom status lines win over the theme's, and the rendered bar shows the session, user, window, time and date, with the round separators and the theme colour.
+  - `status-bar`: the custom status lines win over the theme's, and the rendered bar shows the session, user, window, time and date, with the round separators and the theme colour. tmux-continuum's auto-save call survives the custom status line, and a due save writes a file (skipped while another tmux server runs).
   - `tmux-keys`: presses the keys through a real terminal: splits, new window, zoom, resize, synchronize, copy to the clipboard, reload, `tat`, `git-open`, `tig`, and moving between vim and tmux panes.
   - `vim`: the mappings and options, then NERDTree, `C-n`, `C-p`/`C-o` with fzf, and the tab keys.
   - `zsh` (macOS only): prezto and its modules are loaded, the prompt is Powerlevel10k with this repo's config (no setup wizard), fzf's `C-r` is bound, and the tmux auto-attach and its opt-out.

@@ -349,10 +349,30 @@ def conf_value(name):
     return None
 
 
+CONTINUUM_HOOK = "#(%s)" % os.path.join(HOME, ".tmux/plugins/tmux-continuum/scripts/"
+                                                 "continuum_save.sh")
+
+
+def other_tmux_processes(sb):
+    """This user's tmux processes that are not the sandbox server or its clients.
+
+    tmux-continuum counts these the same way, and leaves auto-save off when it
+    finds another server (e.g. when the tests run on a machine using tmux)."""
+    ours = {sb.out("display", "-p", "#{pid}")}
+    ours |= set(sb.out("list-clients", "-F", "#{client_pid}").split())
+    ps = subprocess.run(["ps", "-u", str(os.getuid()), "-o", "pid=,command="],
+                        capture_output=True, text=True).stdout
+    procs = [line.strip().split(None, 1) for line in ps.splitlines() if line.strip()]
+    return [cmd for pid, *rest in procs for cmd in rest
+            if cmd.startswith("tmux") and pid not in ours]
+
+
 def section_status_bar(sb):
     sb.start("probe")
     for name in ("status-left", "status-right"):
         want, got = conf_value(name), sb.tmux("show", "-gv", name).stdout.rstrip("\n")
+        if name == "status-right" and got.startswith(CONTINUUM_HOOK):
+            got = got[len(CONTINUUM_HOOK):]  # checked in the auto-save part below
         check(want is not None and got == want,
               f"{name} is the custom one from ~/.tmux.conf (not the theme's)",
               f"want {want!r}\ngot  {got!r}")
@@ -382,6 +402,29 @@ def section_status_bar(sb):
     cells = term.cells(ROWS - 1, "smoke")
     bg = cells[0].bg if cells else None
     check(bg == COLOUR35, "session segment background is colour35 (#00af5f)", f"bg={bg}")
+
+    # tmux-continuum: its save call must survive the custom status-right, and
+    # a due save must write a resurrect file (into a scratch dir, not ~).
+    others = other_tmux_processes(sb)
+    if others:
+        print(f"skip  continuum auto-save: another tmux server is running "
+              f"({len(others)} other tmux processes), so continuum leaves it off")
+        return
+    right = sb.tmux("show", "-gv", "status-right").stdout
+    hooked = check(right.startswith(CONTINUUM_HOOK),
+                   "continuum auto-save call is in status-right", right[:160])
+    if not hooked:
+        return
+    save_dir = os.path.join(sb.dir, "resurrect")
+    sb.tmux("set", "-g", "@resurrect-dir", save_dir)
+    sb.tmux("set", "-g", "@continuum-save-last-timestamp", "0")  # a save is due
+
+    def saved():
+        sb.tmux("refresh-client", "-S")  # redraw the status line: runs the call
+        return glob.glob(os.path.join(save_dir, "tmux_resurrect_*.txt"))
+    files = wait_for(saved, 30, interval=1.0)
+    check(files, "continuum auto-save writes a tmux-resurrect save file",
+          os.listdir(save_dir) if os.path.isdir(save_dir) else "no save dir")
 
 
 # ---------------------------------------------------------- C. tmux keys

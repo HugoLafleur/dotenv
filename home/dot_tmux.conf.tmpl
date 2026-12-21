@@ -21,6 +21,11 @@ if-shell "test -f ~/.tmux/plugins/tpm/tpm" "run '~/.tmux/plugins/tpm/tpm'"
 set -g status-left "#[fg=colour233,bg=colour35,bold] #S #[fg=colour35,bg=colour240,nobold]#[fg=colour233,bg=colour240] #(whoami) #[fg=colour240,bg=colour235]#[fg=colour240,bg=colour235] #I:#P #[fg=colour235,bg=colour233,nobold]"
 set -g status-right "#[fg=colour235,bg=colour233]#[fg=colour240,bg=colour235] %H:%M:%S  #[fg=colour240,bg=colour235]#[fg=colour233,bg=colour240] %d-%b-%y "
 
+# tmux-continuum auto-saves through a #(...) call that it adds to status-right
+# when TPM loads it, and the status-right above replaced it. Let continuum add
+# it again. (By design it leaves auto-save off while another tmux server runs.)
+if-shell "test -f ~/.tmux/plugins/tmux-continuum/continuum.tmux" "run-shell ~/.tmux/plugins/tmux-continuum/continuum.tmux"
+
 # extended keys (for Shift+Enter passthrough)
 set -s extended-keys on
 set -as terminal-features 'xterm*:extkeys'
