@@ -7,10 +7,10 @@ My vim and tmux setup, plus zsh on macOS, managed with [chezmoi](https://www.che
 On a new machine:
 
 ```sh
-sh -c "$(curl -fsLS get.chezmoi.io)" -- -b "$HOME/.local/bin" init --apply --branch vim-tmux-only HugoLafleur/dotenv
+sh -c "$(curl -fsLS get.chezmoi.io)" -- -b "$HOME/.local/bin" init --apply HugoLafleur/dotenv
 ```
 
-This installs chezmoi into `~/.local/bin` (without `-b`, it goes into `./bin` under the current directory). `--branch` is only needed until the branch is merged. Chezmoi installs the missing tools (vim, tmux, git, fzf, ag, tig), writes the configs, and installs the vim and tmux plugins and Hack Nerd Font. On macOS it also sets up zsh with prezto.
+This installs chezmoi into `~/.local/bin` (without `-b`, it goes into `./bin` under the current directory). Chezmoi installs the missing tools (vim, tmux, git, fzf, ag, tig), writes the configs, and installs the vim and tmux plugins and Hack Nerd Font. On macOS it also sets up zsh with prezto.
 
 On Linux the shell stays bash: chezmoi doesn't touch `~/.bashrc` or any zsh file.
 
