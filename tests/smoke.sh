@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # Smoke test for an applied home. Run after `chezmoi apply`, against $HOME.
 #   tests/smoke.sh               config files, git-open, configs load
-#   tests/smoke.sh --tools       also require vim tmux git fzf ag tig on PATH
+#   tests/smoke.sh --tools       also require vim tmux git fzf ag tig on PATH,
+#                                and 1Password (unless DOTENV_SKIP_1PASSWORD=1)
 #   tests/smoke.sh --plugins     also require vim-plug and TPM plugins installed
 set -uo pipefail
 
@@ -54,6 +55,29 @@ if [ "$want_tools" = 1 ]; then
   for t in vim tmux git fzf ag tig ps; do check "$t on PATH" command -v "$t"; done
 else
   echo "skip  (pass --tools to check)"
+fi
+
+echo "== 1password"
+if [ "$want_tools" != 1 ]; then
+  echo "skip  (pass --tools to check)"
+elif [ "${DOTENV_SKIP_1PASSWORD:-0}" = 1 ]; then
+  echo "skip  (DOTENV_SKIP_1PASSWORD=1)"
+else
+  check "1Password CLI (op) on PATH" command -v op
+  check "1Password CLI runs (op --version)" op --version
+  if [ "$(uname -s)" = Darwin ]; then
+    # shellcheck disable=SC2016  # the inner sh expands $HOME
+    check "1Password app installed" sh -c \
+      '[ -d /Applications/1Password.app ] || [ -d "$HOME/Applications/1Password.app" ]'
+  elif command -v apt-cache >/dev/null 2>&1; then
+    # The app's package rewrites the source added by the install: the result
+    # must still be one source, which apt reads without warnings.
+    n="$(cat /etc/apt/sources.list /etc/apt/sources.list.d/*.list /etc/apt/sources.list.d/*.sources 2>/dev/null |
+      grep -c '^[^#]*downloads\.1password\.com/linux/debian')"
+    if [ "$n" -le 1 ]; then pass "1Password: at most one active apt source ($n)"; else fail "1Password: $n active apt sources"; fi
+    apt_warn="$(apt-cache policy 2>&1 >/dev/null | grep -i 1password)"
+    if [ -z "$apt_warn" ]; then pass "1Password: apt reads its source without warnings"; else fail "1Password: apt warns:"; echo "$apt_warn"; fi
+  fi
 fi
 
 echo "== vim loads"
