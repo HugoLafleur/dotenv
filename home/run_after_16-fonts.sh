@@ -19,10 +19,14 @@ if [ "$(uname -s)" = Darwin ]; then
   done
   command -v brew >/dev/null 2>&1 || exit 0
   # Installed by the cask, or by hand (the cask refuses to overwrite those).
-  if brew list --cask font-hack-nerd-font >/dev/null 2>&1 ||
-     ls "$HOME/Library/Fonts"/HackNerdFont* /Library/Fonts/HackNerdFont* >/dev/null 2>&1; then
+  if brew list --cask font-hack-nerd-font >/dev/null 2>&1; then
     exit 0
   fi
+  # One glob at a time: ls exits non-zero when any of its arguments is missing,
+  # even if another one matched.
+  for f in "$HOME/Library/Fonts"/HackNerdFont* /Library/Fonts/HackNerdFont*; do
+    [ -e "$f" ] && exit 0
+  done
   echo "dotenv: brew install --cask font-hack-nerd-font"
   brew install --cask font-hack-nerd-font ||
     echo "dotenv: could not install Hack Nerd Font; install it yourself" >&2
